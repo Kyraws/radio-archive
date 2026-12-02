@@ -1,9 +1,8 @@
 {
-  "recordingDirectory": "C:\\Radio\\ApprovedRecordings",
+  "recordingDirectory": "G:\\Radio\\recordings\\raw",
   "port": 8787,
   "scanSeconds": 30,
   "quietMinutes": 15,
   "maxStreams": 16,
-  "publicHostname": null,
   "shows": []
 }

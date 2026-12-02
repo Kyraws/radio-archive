@@ -113,8 +113,7 @@ static async Task Serve(ArchiveOptions options)
     app.Use(async (http, next) =>
     {
         var host = http.Request.Host.Host;
-        if (host is not ("127.0.0.1" or "localhost") &&
-            !string.Equals(host, options.PublicHostname, StringComparison.OrdinalIgnoreCase))
+        if (host is not ("127.0.0.1" or "localhost"))
         {
             http.Response.StatusCode = StatusCodes.Status400BadRequest;
             return;

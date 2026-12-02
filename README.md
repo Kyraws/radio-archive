@@ -1,6 +1,6 @@
 # Radio Archive
 
-Radio Archive is a read-only website for recordings from Softikus Worx Internet Radio Recorder. It runs on Windows alongside the recorder and serves original MP3 and AAC files from one configured local folder, including its ordinary subfolders.
+Radio Archive reviews recordings from Softikus Worx Internet Radio Recorder on Windows and publishes approved MP3 snapshots to GitHub Pages. The local review site plays MP3 and AAC files from a configured folder, including its ordinary subfolders.
 
 The archive automatically finds new recordings and refreshes the library. It waits for the file to settle and checks for Windows writers before offering it for local review. Use the review commands to approve files whose recorder completion cannot be verified automatically. This recorder currently needs approval for every recording version.
 
@@ -13,7 +13,7 @@ The archive automatically finds new recordings and refreshes the library. It wai
    Copy-Item config.example.json config.json
    ```
 
-2. Set `recordingDirectory` in `config.json` to an approved local NTFS folder. For the existing recorder, check `Music\_Recordings` in your Windows profile. Use a folder whose contents you have permission to share. Keep `config.json` and the generated `state` directory outside the recording folder.
+2. Set `recordingDirectory` in `config.json` to the recorder's local NTFS folder. The example uses `G:\Radio\recordings\raw`. Use a folder whose contents you have permission to share. Keep `config.json` and the generated `state` directory outside the recording folder.
 3. Give the run account read access to that folder, read and execute access to the application, and write access to the configuration folder for its private state. A standard Windows account is sufficient. Keep the executable, configuration, and state in locations that regular listeners cannot modify.
 4. Start the server and open http://127.0.0.1:8787 on the Windows host. Adjust the URL if you change the port.
 
@@ -44,7 +44,6 @@ The `state` directory contains the private review list, approval tokens, and log
 | `scanSeconds` | 30 | Interval between reconciliations. A recording needs at least two matching observations before review. |
 | `quietMinutes` | 15 | Minimum inactivity before review. If the scanner observes a change, the timer starts again. |
 | `maxStreams` | 16 | Maximum active stream and download requests. Additional requests receive HTTP 429. |
-| `publicHostname` | `null` | Optional external DNS name allowed in the Host header when using an HTTPS proxy. |
 | `shows` | `[]` | Rules assigning a show to a station and start time. The first matching rule wins. |
 
 For example, the following map starts from the actual capture time in the filename. Include any recorder preroll in the time range. Use English weekday names and 24-hour times. When the end is earlier than the start, the time window crosses midnight.
@@ -89,6 +88,8 @@ The Windows app scans and approves recordings locally. Its `export` command pack
 
 The export uses the newest approved MP3s up to **800 MB of audio**. It ships the source MP3 bytes. A file larger than the budget is skipped, and the archive stops at the next recording that would exceed the remaining space. AAC originals are still playable locally where the browser supports them. GitHub Pages on GitHub Free requires a public repository and has a **1 GB published site limit** and a **100 GB/month soft bandwidth limit**. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
 
+For an AAC source, keep the original and save a separate MP3 copy in the configured recording folder or one of its subfolders. Wait for the copy to appear in `review` and approve its version before exporting.
+
 Set the repository's Pages source to **GitHub Actions**. Create a staging release once with `gh release create pages-upload --title "Pages uploads" --notes "Temporary archive snapshots." --prerelease`. Then from the repository, using an authenticated GitHub CLI:
 
 ```powershell
@@ -103,18 +104,6 @@ gh workflow run pages.yml -f "snapshot=$snapshot"
 Check the **Publish archive** workflow run in Actions. After it succeeds, remove the staging asset with `gh release delete-asset pages-upload $snapshot --yes`. The deployed site keeps serving its own copies. A run with a blank snapshot publishes an empty catalog.
 
 Only approve audio you can share publicly. The staging ZIP and deployed audio are publicly downloadable. A local revocation takes effect on Pages after you deploy a fresh snapshot and remove any staging ZIPs containing the recording. Previously downloaded copies can remain with listeners.
-
-## Direct remote access
-
-The archive listens on loopback. Review the [deployment options](DESIGN.md#remote-access) before enabling any public route. For regular public traffic, use an HTTPS reverse proxy with dynamic DNS and confirmed inbound connectivity. With Caddy, a site block for a verified hostname is sufficient to proxy the origin once DNS and the router are configured. Set `publicHostname` to the real hostname and restart the app.
-
-```caddyfile
-radio.example.net {
-    reverse_proxy 127.0.0.1:8787
-}
-```
-
-Allow only required Caddy ports from the internet. This public access model has no listener login. Anyone with the URL can play and download the versions you publish. Keep the GitHub repo private if the source should be private. Recordings, local configuration, and approval state belong on the Windows host. See [Caddy HTTPS requirements](https://caddyserver.com/docs/automatic-https).
 
 ## Tests
 

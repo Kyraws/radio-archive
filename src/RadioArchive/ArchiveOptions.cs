@@ -16,7 +16,6 @@ internal sealed class ArchiveOptions
     public int ScanSeconds { get; init; } = 30;
     public double QuietMinutes { get; init; } = 15;
     public int MaxStreams { get; init; } = 16;
-    public string? PublicHostname { get; init; }
     public ShowRule[] Shows { get; init; } = [];
     internal string StateDirectory { get; private set; } = "";
 
@@ -34,8 +33,6 @@ internal sealed class ArchiveOptions
         if (options.Port is < 1024 or > 65535 || options.ScanSeconds is < 1 or > 3600 ||
             options.QuietMinutes is < 0 or > 1440 || options.MaxStreams is < 1 or > 256)
             throw new InvalidDataException("Check port, scanSeconds, quietMinutes and maxStreams.");
-        if (options.PublicHostname is { } host && Uri.CheckHostName(host) != UriHostNameType.Dns)
-            throw new InvalidDataException("publicHostname must be a DNS hostname.");
         if (options.Shows is null || options.Shows.Any(rule => rule is null ||
             string.IsNullOrWhiteSpace(rule.Station) || string.IsNullOrWhiteSpace(rule.Show) ||
             !Enum.IsDefined(rule.Day) || rule.Start == rule.End))
