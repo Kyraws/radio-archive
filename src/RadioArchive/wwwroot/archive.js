@@ -15,9 +15,11 @@ let track;
 let resumeAt = 0;
 let scrubbing = false;
 let lastSaved = 0;
+let hosted;
 
 const audioPath = (item, download = false) =>
-  '/api/' + (download ? 'download/' : 'audio/') + item.id + '/' + item.version;
+  hosted ? './audio/' + item.version + '.mp3'
+    : '/api/' + (download ? 'download/' : 'audio/') + item.id + '/' + item.version;
 const progressKey = item => 'radio.position.' + item.version;
 const number = new Intl.NumberFormat();
 const calendar = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -65,9 +67,34 @@ function row(item) {
   play.addEventListener('click', () => selectTrack(item));
   const link = element('a', 'Download', 'list-download');
   link.href = audioPath(item, true);
+  if (hosted) link.download = '';
   link.setAttribute('aria-label', 'Download ' + item.title);
   li.append(text, play, link);
   return li;
+}
+
+function filterCatalog(catalog, params) {
+  if (catalog.version !== 1 || !Array.isArray(catalog.items)) throw new Error('Unsupported catalog');
+  const normalize = value => (value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const facets = field => [...new Set(catalog.items.map(item => item[field]).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  const query = normalize(params.get('q')?.trim());
+  const station = params.get('station');
+  const show = params.get('show');
+  const from = params.get('from');
+  const to = params.get('to');
+  const rows = catalog.items.filter(item =>
+    (!query || [item.title, item.station, item.show].some(value => normalize(value).includes(query))) &&
+    (!station || item.station === station) && (!show || item.show === show) &&
+    (!from || item.date >= from) && (!to || item.date <= to));
+  if (params.get('sort') === 'oldest') rows.sort((a, b) => a.started.localeCompare(b.started));
+  if (params.get('sort') === 'title') rows.sort((a, b) => a.title.localeCompare(b.title));
+  const pages = Math.max(1, Math.ceil(rows.length / 40));
+  const currentPage = Math.min(page, pages);
+  return {
+    available: true, items: rows.slice((currentPage - 1) * 40, currentPage * 40),
+    stations: facets('station'), shows: facets('show'), total: rows.length, page: currentPage, pages
+  };
 }
 
 async function loadLibrary() {
@@ -78,11 +105,18 @@ async function loadLibrary() {
   for (const [key, value] of new FormData(form)) if (value) params.set(key, value);
   params.set('page', page);
   try {
-    const response = await fetch('/api/library?' + params, { signal: pending.signal, cache: 'no-store' });
+    const options = { signal: pending.signal, cache: 'no-store' };
+    let response;
+    if (hosted !== false) {
+      response = await fetch('./catalog.json', options);
+      if (hosted === undefined) hosted = response.status !== 404;
+    }
+    if (!hosted) response = await fetch('/api/library?' + params, options);
     if (!response.ok) throw new Error('Library request failed');
-    const body = await response.text();
+    const payload = await response.json();
     if (pending.signal.aborted) return;
-    const data = JSON.parse(body);
+    const data = hosted ? filterCatalog(payload, params) : payload;
+    const body = JSON.stringify(data);
     byId('library-status').textContent = !data.available ? 'The recording drive is unavailable. Checking again shortly.'
       : data.total ? '' : 'No recordings match these filters.';
     if (body === revision) return;
@@ -155,6 +189,7 @@ function selectTrack(item) {
   byId('track-title').textContent = item.title;
   byId('track-station').textContent = [item.station, item.show].filter(Boolean).join(' · ');
   byId('track-download').href = audioPath(item, true);
+  if (hosted) byId('track-download').download = '';
   player.hidden = false;
   document.body.classList.add('player-open');
   message('');

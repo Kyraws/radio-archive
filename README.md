@@ -83,7 +83,28 @@ Start-ScheduledTask -TaskName 'Radio Archive'
 
 Task Scheduler restarts the process after errors. See `state\archive.log` and `state\archive.log.previous` for application logs, roughly 1 MiB each. A missing recording drive shows as unavailable and is retried automatically. The site is unreachable during sleep, hibernation, shutdown, or a home connection outage. The task starts again at the next sign-in. For maintenance, stop the task, replace the published executable files, and start the task again. Rebuild and republish self-contained deployments when .NET releases security updates.
 
-## Remote access
+## Publish to GitHub Pages
+
+The Windows app scans and approves recordings locally. Its `export` command packages the static site, a versioned `catalog.json`, and approved MP3 copies for GitHub Pages. Listeners can play and seek while the Windows PC is off.
+
+The export uses the newest approved MP3s up to **800 MB of audio**. It ships the source MP3 bytes. A file larger than the budget is skipped, and the archive stops at the next recording that would exceed the remaining space. AAC originals are still playable locally where the browser supports them. GitHub Pages on GitHub Free requires a public repository and has a **1 GB published site limit** and a **100 GB/month soft bandwidth limit**. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+
+Set the repository's Pages source to **GitHub Actions**. Create a staging release once with `gh release create pages-upload --title "Pages uploads" --notes "Temporary archive snapshots." --prerelease`. Then from the repository, using an authenticated GitHub CLI:
+
+```powershell
+$snapshot = "pages-$(Get-Date -Format yyyyMMddHHmmssfff).zip"
+.\publish\RadioArchive.exe export .\config.json $snapshot
+if ($LASTEXITCODE -ne 0) { throw 'Export failed.' }
+gh release upload pages-upload $snapshot
+if ($LASTEXITCODE -ne 0) { throw 'Upload failed.' }
+gh workflow run pages.yml -f "snapshot=$snapshot"
+```
+
+Check the **Publish archive** workflow run in Actions. After it succeeds, remove the staging asset with `gh release delete-asset pages-upload $snapshot --yes`. The deployed site keeps serving its own copies. A run with a blank snapshot publishes an empty catalog.
+
+Only approve audio you can share publicly. The staging ZIP and deployed audio are publicly downloadable. A local revocation takes effect on Pages after you deploy a fresh snapshot and remove any staging ZIPs containing the recording. Previously downloaded copies can remain with listeners.
+
+## Direct remote access
 
 The archive listens on loopback. Review the [deployment options](DESIGN.md#remote-access) before enabling any public route. For regular public traffic, use an HTTPS reverse proxy with dynamic DNS and confirmed inbound connectivity. With Caddy, a site block for a verified hostname is sufficient to proxy the origin once DNS and the router are configured. Set `publicHostname` to the real hostname and restart the app.
 

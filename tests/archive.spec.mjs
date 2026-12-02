@@ -78,6 +78,45 @@ async function setup(use) {
 const audioUrl = (instance, recording) => instance.origin + '/api/audio/' + recording.id + '/' + recording.version;
 const downloadUrl = (instance, recording) => audioUrl(instance, recording).replace('/api/audio/', '/api/download/');
 
+test('exports approved MP3s for a GitHub Pages project site', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The export and static site are shared.');
+  await setup(async ({ home, album, ready, command }) => {
+    await copyFile(fixture, join(album, 'Private.mp3'));
+    await copyFile(aac, join(album, 'Approved AAC.aac'));
+    const approved = await ready(greek);
+    await ready('Private.mp3');
+    const approvedAac = await ready('Approved AAC.aac');
+    await command('approve', approved.version);
+    await command('approve', approvedAac.version);
+    const snapshot = join(home, 'pages-1.zip');
+    const site = join(home, 'site');
+    await command('export', snapshot);
+    await mkdir(site);
+    await exec('tar.exe', ['-xf', snapshot, '-C', site]);
+
+    const catalog = JSON.parse(await readFile(join(site, 'catalog.json'), 'utf8'));
+    expect(catalog).toEqual({ version: 1, items: [approved] });
+    const media = 'audio/' + approved.version + '.mp3';
+    expect((await readFile(join(site, media))).equals(await readFile(fixture))).toBe(true);
+
+    const origin = 'https://radio.example/radio-archive/';
+    await page.route(origin + '**', async route => {
+      const name = route.request().url().slice(origin.length) || 'index.html';
+      await route.fulfill({ path: join(site, name) });
+    });
+    await page.goto(origin);
+    await page.getByRole('button', { name: 'Play Μεσάνυχτα' }).click();
+    await expect.poll(() => page.locator('audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
+    await expect(page.getByRole('link', { name: 'Download Μεσάνυχτα' })).toHaveAttribute('href', './' + media);
+
+    await command('revoke', approved.version);
+    const revoked = join(home, 'pages-2.zip');
+    await command('export', revoked);
+    const { stdout } = await exec('tar.exe', ['-xOf', revoked, 'catalog.json']);
+    expect(JSON.parse(stdout).items).toEqual([]);
+  });
+});
+
 test('discovers and safely serves only approved recording versions', async ({}, info) => {
   test.skip(info.project.name !== 'desktop', 'The HTTP and filesystem behavior is shared.');
   await setup(async instance => {

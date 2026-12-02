@@ -1,6 +1,7 @@
 bin/
 obj/
 publish/
+pages-*.zip
 config.json
 state/
 node_modules/

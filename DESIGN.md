@@ -27,7 +27,11 @@ The selected audience is anyone with the URL. The GitHub source repository and W
 
 The LAN gateway refused unauthenticated management requests and did not answer UPnP gateway discovery. Windows exposes a private LAN IPv4 address and no global IPv6 address on the active interface. CGNAT and port-forwarding availability remain unverified. To establish the direct-hosting route, compare the router's WAN IPv4 address with the public IPv4 address and check inbound access from outside the home network after launch approval. An address in the RFC 6598 shared range is evidence of carrier NAT. A one-shot 12 MB test achieved roughly 123 Mbps to Cloudflare. Sustained upload and the speed of any public relay still need testing. For scale, ten 128 kbps streams use about 1.28 Mbps of audio before overhead and bursts. [RFC 6598](https://www.rfc-editor.org/info/rfc6598/) · [Cloudflare upload test](https://github.com/cloudflare/speedtest)
 
-GitHub Pages could serve static assets while the Windows host is down, but the library and audio would still be unavailable. A single origin avoids cross-origin configuration and simplifies access control. Use GitHub for source and Windows CI. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+## Hosted archive
+
+GitHub Pages is the public archive. The Windows app exports an approved snapshot with the site, a versioned catalog, and the MP3 files. GitHub Actions downloads the snapshot from a temporary release asset and deploys it to Pages. The browser reads the catalog, filters it locally, and plays versioned audio URLs on the same origin. The public site can run independently of the Windows app.
+
+The export keeps the newest approved MP3s within an 800 MB audio budget. Each deployment replaces the previous public snapshot. The local recording directory remains the archive of originals. Future audio editing can supply approved publishable MP3s using the same catalog and playback URLs. See [publishing instructions](README.md#publish-to-github-pages) and [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 
 ## Implementation plan
 

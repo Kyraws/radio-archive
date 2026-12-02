@@ -1,0 +1,62 @@
+name: Publish archive
+
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: ZIP asset on the pages-upload release (leave blank for an empty archive)
+        type: string
+
+concurrency: github-pages
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Prepare archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT: ${{ inputs.snapshot }}
+        run: |
+          mkdir site
+          if [[ -z "$SNAPSHOT" ]]; then
+            cp src/RadioArchive/wwwroot/{index.html,style.css,archive.js} site/
+            echo '{"version":1,"items":[]}' > site/catalog.json
+          else
+            [[ "$SNAPSHOT" =~ ^pages-[0-9]+\.zip$ ]]
+            gh release download pages-upload --pattern "$SNAPSHOT" --output snapshot.zip
+            python - <<'PY'
+          import json, re, zipfile
+
+          base = {"catalog.json", "index.html", "style.css", "archive.js"}
+          with zipfile.ZipFile("snapshot.zip") as archive:
+              entries = archive.infolist()
+              names = {entry.filename for entry in entries}
+              assert len(names) == len(entries) and base <= names
+              audio = names - base
+              assert all(re.fullmatch(r"audio/[0-9a-f]{64}\.mp3", name) for name in audio)
+              assert sum(entry.file_size for entry in entries if entry.filename in audio) <= 800_000_000
+              assert sum(entry.file_size for entry in entries) <= 810_000_000
+              catalog = json.loads(archive.read("catalog.json"))
+              assert catalog["version"] == 1
+              items = catalog["items"]
+              assert len(items) == len(audio)
+              assert {f'audio/{item["version"]}.mp3' for item in items} == audio
+              archive.extractall("site")
+          PY
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -4,10 +4,10 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Net.Http.Headers;
 using RadioArchive;
 
-if (args is not [("serve" or "review" or "approve" or "revoke"), _, ..] ||
-    (args[0] is "approve" or "revoke" ? args.Length != 3 : args.Length != 2))
+if (args is not [("serve" or "review" or "approve" or "revoke" or "export"), _, ..] ||
+    (args[0] is "approve" or "revoke" or "export" ? args.Length != 3 : args.Length != 2))
 {
-    Console.Error.WriteLine("Usage: RadioArchive serve|review|approve|revoke <config.json> [version]");
+    Console.Error.WriteLine("Usage: RadioArchive serve|review <config.json>, approve|revoke <config.json> <version>, or export <config.json> <snapshot.zip>");
     return 2;
 }
 
@@ -15,6 +15,8 @@ try
 {
     var options = ArchiveOptions.Load(args[1]);
     Directory.CreateDirectory(options.StateDirectory);
+    if (args[0] == "export")
+        return PagesExport.Write(options, args[2], ReadReview(options));
     if (args[0] != "serve")
         return ReviewCommand(options, args[0], args.ElementAtOrDefault(2));
     await Serve(options);
@@ -39,14 +41,7 @@ static int ReviewCommand(ArchiveOptions options, string command, string? version
         return 0;
     }
 
-    var snapshot = Path.Combine(options.StateDirectory, "review.json");
-    if (!File.Exists(snapshot))
-        throw new IOException("Start the server and allow it to scan the recording directory first.");
-    string json;
-    using (var stream = new FileStream(snapshot, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
-    using (var reader = new StreamReader(stream))
-        json = reader.ReadToEnd();
-    var items = JsonSerializer.Deserialize<ReviewEntry[]>(json, ArchiveOptions.Json) ?? [];
+    var items = ReadReview(options);
     if (command == "review")
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -69,6 +64,15 @@ static int ReviewCommand(ArchiveOptions options, string command, string? version
     Catalog.WriteAtomic(Path.Combine(approvalDirectory, version!), "");
     Console.WriteLine("Recording version approved. The library will update on the next scan.");
     return 0;
+}
+
+static ReviewEntry[] ReadReview(ArchiveOptions options)
+{
+    var snapshot = Path.Combine(options.StateDirectory, "review.json");
+    if (!File.Exists(snapshot))
+        throw new IOException("Start the server and allow it to scan the recording directory first.");
+    using var stream = new FileStream(snapshot, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+    return JsonSerializer.Deserialize<ReviewEntry[]>(stream, ArchiveOptions.Json) ?? [];
 }
 
 static async Task Serve(ArchiveOptions options)
