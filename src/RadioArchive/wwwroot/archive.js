@@ -54,13 +54,15 @@ function updateOptions(name, labels, all) {
   select.value = selected;
 }
 
-function row(item) {
+function row(item, pending = false) {
   const li = element('li', '', 'recording');
   const text = document.createElement('div');
   const date = calendar.format(new Date(item.date + 'T12:00:00Z'));
   const details = [item.station, item.show === item.title ? null : item.show,
     date, time(item.seconds), size(item.bytes), item.format.toUpperCase()].filter(Boolean);
-  text.append(element('h2', item.title), element('p', details.join(' · '), 'details'));
+  text.append(element(pending ? 'h3' : 'h2', item.title), element('p', details.join(' · '), 'details'));
+  li.append(text);
+  if (pending) return li;
   const play = element('button', 'Play');
   play.type = 'button';
   play.dataset.version = item.version;
@@ -69,7 +71,7 @@ function row(item) {
   link.href = audioPath(item, true);
   if (hosted) link.download = '';
   link.setAttribute('aria-label', 'Download ' + item.title);
-  li.append(text, play, link);
+  li.append(play, link);
   return li;
 }
 
@@ -127,7 +129,10 @@ async function loadLibrary() {
       ? number.format(data.total) + (data.total === 1 ? ' recording' : ' recordings') : '';
     updateOptions('station', data.stations, 'All stations');
     updateOptions('show', data.shows, 'All shows');
-    list.replaceChildren(...data.items.map(row));
+    list.replaceChildren(...data.items.map(item => row(item)));
+    const pendingItems = data.pending ?? [];
+    byId('pending-review').hidden = !pendingItems.length;
+    byId('pending-recordings').replaceChildren(...pendingItems.map(item => row(item, true)));
     syncControls();
     if (focused) list.querySelector('[data-version="' + focused + '"]')?.focus({ preventScroll: true });
     byId('pagination').hidden = data.pages < 2;

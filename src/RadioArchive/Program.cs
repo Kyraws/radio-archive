@@ -142,8 +142,8 @@ static IResult Library(HttpContext http, Catalog catalog, string? q, string? sta
         (to is not null && !DateOnly.TryParseExact(to, "yyyy-MM-dd", out _)))
         return Results.BadRequest();
 
-    var snapshot = catalog.Published;
-    var recordings = snapshot.Entries.Values.Select(entry => entry.Recording).ToArray();
+    var snapshot = catalog.Snapshot;
+    var recordings = snapshot.Entries.Values.Where(entry => entry.Approved).Select(entry => entry.Recording).ToArray();
     var filtered = recordings.Where(item =>
         (string.IsNullOrWhiteSpace(q) || Matches(item.Title, q) || Matches(item.Station, q) || Matches(item.Show, q)) &&
         (station is null || string.Equals(item.Station, station, StringComparison.OrdinalIgnoreCase)) &&
@@ -164,6 +164,8 @@ static IResult Library(HttpContext http, Catalog catalog, string? q, string? sta
     {
         available = snapshot.Available,
         items = rows.Skip((currentPage - 1) * pageSize).Take(pageSize),
+        pending = snapshot.Entries.Values.Where(entry => !entry.Approved).Select(entry => entry.Recording)
+            .OrderByDescending(item => item.Started).ThenBy(item => item.Id, StringComparer.Ordinal),
         stations = Facets(recordings.Select(item => item.Station)),
         shows = Facets(recordings.Select(item => item.Show)),
         total = rows.Length,
@@ -187,7 +189,7 @@ static IResult Download(HttpContext http, ArchiveOptions options, Catalog catalo
 
 static IResult SendRecording(HttpContext http, ArchiveOptions options, Catalog catalog, string id, string version, bool download)
 {
-    if (!catalog.Published.Entries.TryGetValue(id, out var entry) || entry.Recording.Version != version ||
+    if (!catalog.Snapshot.Entries.TryGetValue(id, out var entry) || !entry.Approved || entry.Recording.Version != version ||
         !Catalog.IsApproved(options, version))
         return Results.NotFound();
     try

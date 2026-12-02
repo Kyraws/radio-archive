@@ -22,9 +22,9 @@ internal sealed partial class Catalog(ArchiveOptions options, ILogger<Catalog> l
     };
     private Dictionary<string, Observation> previous = [];
     private Dictionary<string, Recording?> metadata = [];
-    private LibrarySnapshot published = new(false, new Dictionary<string, ReviewEntry>());
+    private LibrarySnapshot snapshot = new(false, new Dictionary<string, ReviewEntry>());
     private string? savedReview;
-    internal LibrarySnapshot Published => Volatile.Read(ref published);
+    internal LibrarySnapshot Snapshot => Volatile.Read(ref snapshot);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -80,7 +80,7 @@ internal sealed partial class Catalog(ArchiveOptions options, ILogger<Catalog> l
             review.Clear();
             current.Clear();
             nextMetadata.Clear();
-            if (published.Available || savedReview is null)
+            if (snapshot.Available || savedReview is null)
                 logger.LogWarning("Recording directory unavailable: {Reason}", ex.Message);
         }
 
@@ -97,10 +97,9 @@ internal sealed partial class Catalog(ArchiveOptions options, ILogger<Catalog> l
         {
             logger.LogWarning("Cannot update the local review list: {Reason}", ex.Message);
         }
-        if (rootAvailable && !published.Available)
+        if (rootAvailable && !snapshot.Available)
             logger.LogInformation("Recording directory available.");
-        Volatile.Write(ref published, new LibrarySnapshot(rootAvailable, review.Values.Where(x => x.Approved)
-            .ToDictionary(x => x.Recording.Id, StringComparer.Ordinal)));
+        Volatile.Write(ref snapshot, new LibrarySnapshot(rootAvailable, review));
         previous = current;
         metadata = nextMetadata;
     }

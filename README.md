@@ -23,7 +23,7 @@ The archive automatically finds new recordings and refreshes the library. It wai
 
 ## Review recordings
 
-In a second PowerShell window, use the commands below. Each review line shows the approval status, a version token, the recording date, and the relative filename. The token must come from the version you reviewed. Approve only after confirming the recorder finished and you can share the audio.
+Recordings that are ready for review appear under **Pending review** on the local site. Listen to the source file, then use the commands below in a second PowerShell window. Each review line shows the approval status, a version token, the recording date, and the relative filename. The token must come from the version you reviewed. Approve only after confirming the recorder finished and you can share the audio.
 
 ```powershell
 .\publish\RadioArchive.exe review .\config.json

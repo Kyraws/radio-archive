@@ -106,6 +106,7 @@ test('exports approved MP3s for a GitHub Pages project site', async ({ page }, i
     });
     await page.goto(origin);
     await page.getByRole('button', { name: 'Play Μεσάνυχτα' }).click();
+    await expect(page.getByRole('heading', { name: 'Pending review' })).toBeHidden();
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
     await expect(page.getByRole('link', { name: 'Download Μεσάνυχτα' })).toHaveAttribute('href', './' + media);
 
@@ -216,10 +217,15 @@ test('discovers and safely serves only approved recording versions', async ({}, 
 test('plays, seeks, resumes and refreshes the library', async ({ page }) => {
   await setup(async instance => {
     const first = await instance.ready(greek);
+    await page.goto(instance.origin);
+    const pending = page.getByRole('region', { name: 'Pending review' });
+    await expect(pending.getByText('Μεσάνυχτα', { exact: true })).toBeVisible({ timeout: 1_500 });
+    await expect(pending.getByRole('button')).toHaveCount(0);
     await instance.command('approve', first.version);
     await expect.poll(async () => (await instance.library()).total).toBe(1);
     await page.clock.install();
     await page.goto(instance.origin);
+    await expect(pending).toBeHidden();
     const row = page.getByRole('listitem').filter({ hasText: 'Μεσάνυχτα' });
     await row.getByRole('button', { name: 'Play Μεσάνυχτα' }).click();
     const media = page.locator('audio');

@@ -39,13 +39,14 @@ button, .list-download { font-weight: 650; }
 button:disabled { opacity: .48; cursor: default; }
 :focus-visible { outline: 3px solid #287c5b; outline-offset: 3px; }
 #library-status { color: var(--muted); }
-#recordings { margin: 0; padding: 0; list-style: none; }
+#recordings, #pending-recordings { margin: 0; padding: 0; list-style: none; }
+#pending-review { margin-top: 1.5rem; }
 .recording {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
   gap: .6rem; padding: .85rem 0; border-top: 1px solid var(--border);
 }
 .recording:last-child { border-bottom: 1px solid var(--border); }
-.recording h2 { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; margin: 0 0 .28rem; }
+.recording :is(h2, h3) { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; margin: 0 0 .28rem; }
 .details { color: var(--muted); font-size: .84rem; margin: 0; overflow-wrap: anywhere; }
 .recording button { color: white; background: var(--green); border-color: var(--green); padding-inline: .85rem; }
 .recording button[aria-current=true] { color: var(--dark); background: var(--lime); }
