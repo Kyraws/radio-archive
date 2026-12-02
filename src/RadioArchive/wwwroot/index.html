@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b18">
+  <title>Radio Archive</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/archive.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="/">Radio Archive</a>
+      <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+  </header>
+  <main class="wrap library">
+    <div class="library-heading">
+      <h1>Recordings</h1>
+      <p id="count" aria-live="polite"></p>
+    </div>
+    <form id="filters" aria-label="Filter recordings">
+      <label class="search">Search <input name="q" type="search" maxlength="256" placeholder="Title, station or show"></label>
+      <label>Station <select name="station"><option value="">All stations</option></select></label>
+      <label>Show <select name="show"><option value="">All shows</option></select></label>
+      <label>From <input name="from" type="date"></label>
+      <label>To <input name="to" type="date"></label>
+      <label>Sort <select name="sort">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="title">Title</option>
+      </select></label>
+    </form>
+    <p id="library-status" role="status">Loading recordings…</p>
+    <ul id="recordings" aria-label="Recordings"></ul>
+    <nav id="pagination" aria-label="Recording pages" hidden>
+      <button id="previous" type="button">Previous</button>
+      <span id="page-number"></span>
+      <button id="next" type="button">Next</button>
+    </nav>
+  </main>
+  <section id="player" aria-label="Audio player" hidden>
+    <div class="wrap player-inner">
+      <div class="now-playing">
+        <strong id="track-title"></strong>
+        <span id="track-station"></span>
+      </div>
+      <div class="transport">
+        <button id="rewind" type="button" aria-label="Back 15 seconds">−15s</button>
+        <button id="toggle" type="button">Play</button>
+        <button id="forward" type="button" aria-label="Forward 30 seconds">+30s</button>
+      </div>
+      <div class="timeline">
+        <span id="elapsed">0:00</span>
+        <input id="seek" aria-label="Playback position" type="range" min="0" max="0" step="0.1" value="0" disabled>
+        <span id="duration">0:00</span>
+      </div>
+      <div class="settings">
+        <label id="volume-control">Volume <input id="volume" aria-label="Volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+        <label>Speed <select id="speed" aria-label="Playback speed">
+          <option value="0.75">0.75×</option><option value="1" selected>1×</option>
+          <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+        </select></label>
+        <a id="track-download">Download</a>
+      </div>
+      <p id="player-status" role="status" hidden></p>
+    </div>
+    <audio id="audio" preload="metadata"></audio>
+  </section>
+</body>
+</html>

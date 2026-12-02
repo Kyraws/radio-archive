@@ -1,0 +1,13 @@
+bin/
+obj/
+publish/
+config.json
+state/
+node_modules/
+playwright-report/
+test-results/
+*.mp3
+*.aac
+*.icy
+!tests/fixtures/tone.mp3
+!tests/fixtures/tone.aac
